@@ -12,6 +12,7 @@ class DataProcessor:
     def __init__(self):
         self.orders_data = None
         self.final_tickets_tenge_df = None
+        self.user_profiles = None
 
     def load_data(self):
 
@@ -121,6 +122,26 @@ class DataProcessor:
         ti_quant99 = self.orders_data['tickets_count'].quantile(0.99)
         self.orders_data = self.orders_data[self.orders_data['tickets_count'] < ti_quant99]
 
+        self.orders_data = self.orders_data.sort_values(by=['user_id', 'order_ts'])
+
+    def create_users_profile(self):
+
+        if self.orders_data is None:
+            print('orders_data is empty. Please call load_data()')
+            return 
+
+        self.user_profiles = self.orders_data.groupby('user_id').agg(
+            first_order_date=('order_ts', 'first'),
+            last_order_date=('order_ts', 'last'),
+            first_order_device=('device_type_canonical', 'first'),
+            first_order_region=('region_name', 'first'),
+            first_order_event_type=('event_type_main', 'first'),
+            total_orders=('user_id', 'count'),
+            mean_revenue_rub=('revenue_rub', 'mean'),
+            mean_time_between_orders=('days_since_prev', 'mean')
+        ).reset_index()
+
+        self.user_profiles['is_two'] = self.user_profiles['total_orders'] > 1
 
 if __name__ == '__main__':
 
@@ -143,3 +164,7 @@ if __name__ == '__main__':
     print(dataProcessor.orders_data.dtypes)
     print()
     print(dataProcessor.final_tickets_tenge_df.dtypes)
+    print()
+
+    dataProcessor.create_users_profile()
+    print(dataProcessor.user_profiles.head())
