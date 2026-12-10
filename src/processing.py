@@ -70,10 +70,20 @@ class DataProcessor:
 
         return df
 
+    def load_currency_rate(self):
+
+        final_tickets_tenge_df_url = 'https://code.s3.yandex.net/datasets/final_tickets_tenge_df.csv'
+        final_tickets_tenge_df = pd.read_csv(final_tickets_tenge_df_url)
+
+        return final_tickets_tenge_df
+
+
 if __name__ == '__main__':
 
     dataProcessor = DataProcessor()
     
     afisha_df = dataProcessor.load_data()
+    final_tickets_tenge_df = dataProcessor.load_currency_rate()
 
     print(afisha_df.head())
+    print(final_tickets_tenge_df.head())
