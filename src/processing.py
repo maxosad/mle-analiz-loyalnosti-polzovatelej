@@ -143,6 +143,12 @@ class DataProcessor:
 
         self.user_profiles['is_two'] = self.user_profiles['total_orders'] > 1
 
+        total_orders_99 = self.user_profiles['total_orders'].quantile(0.99) 
+        self.user_profiles = self.user_profiles[self.user_profiles['total_orders'] <= total_orders_99]
+
+        time_between_99 = self.user_profiles['mean_time_between_orders'].quantile(0.99)
+        self.user_profiles = self.user_profiles[(self.user_profiles['mean_time_between_orders'] <= time_between_99) | (self.user_profiles['mean_time_between_orders'].isna())]
+
 if __name__ == '__main__':
 
     dataProcessor = DataProcessor()
