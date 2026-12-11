@@ -212,6 +212,29 @@ class DataProcessor:
         #hip2 
         analize_is_two_for_segment(merged_top10_regions, 'Распределение пользователей по типу первого региона','Тип первого региона')
 
+    def correlation_analysis(self):
+        if self.orders_data is None:
+            print('orders_data is empty. Please call load_data()')
+            return
+
+        corr_col= ['first_order_device',
+       'first_order_region', 'first_order_event_type', 'total_orders',
+       'mean_revenue_rub', 'mean_time_between_orders', 'is_two']
+
+        interval_cols = ['total_orders', 'mean_revenue_rub', 'mean_time_between_orders']
+
+        corr_marix = self.user_profiles[corr_col].phik_matrix(interval_cols = interval_cols)
+
+        plt.figure(figsize=(10, 8))
+
+        sns.heatmap(
+            corr_marix,
+            cmap='coolwarm',
+            annot=True
+        )
+
+        plt.show()
+
 if __name__ == '__main__':
 
     dataProcessor = DataProcessor()
@@ -240,4 +263,7 @@ if __name__ == '__main__':
     print()
 
     dataProcessor.analize_retention_and_check_hips()
+    print()
+
+    dataProcessor.correlation_analysis()
     print()
