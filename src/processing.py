@@ -197,17 +197,17 @@ class DataProcessor:
 
         print(self.user_profiles['first_order_region'].value_counts(normalize=True).head(3))
 
-        analize_is_two_for_segment(self.user_profiles.groupby('first_order_event_type')['is_two'], 'Распределение пользователей по типу первого мероприятия','Тип первого мероприятия')
-        analize_is_two_for_segment(self.user_profiles.groupby('first_order_device')['is_two'], 'Распределение пользователей по типу первого устройства ','Тип первого устройства')
+        analize_is_two_for_segment(self.user_profiles.groupby('first_order_event_type', observed=False)['is_two'], 'Распределение пользователей по типу первого мероприятия','Тип первого мероприятия')
+        analize_is_two_for_segment(self.user_profiles.groupby('first_order_device', observed=False)['is_two'], 'Распределение пользователей по типу первого устройства ','Тип первого устройства')
 
         region_top10 = self.user_profiles.groupby('first_order_region').agg(
             total_users=('user_id', 'count')
         ).sort_values(by='total_users', ascending=False).head(10).reset_index()
         
-        merged_top10_regions = region_top10.merge(self.user_profiles, how='left', on='first_order_region').groupby('first_order_region')['is_two']
+        merged_top10_regions = region_top10.merge(self.user_profiles, how='left', on='first_order_region').groupby('first_order_region', observed=False)['is_two']
 
         #hip1
-        analize_is_two_for_segment(self.user_profiles[self.user_profiles['first_order_event_type'].isin(['концерты','спорт'])].groupby('first_order_event_type')['is_two'], 'Распределение пользователей по типу первого мероприятия концерты и спорт','Тип первого мероприятия')
+        analize_is_two_for_segment(self.user_profiles[self.user_profiles['first_order_event_type'].isin(['концерты','спорт'])].groupby('first_order_event_type', observed=False)['is_two'], 'Распределение пользователей по типу первого мероприятия концерты и спорт','Тип первого мероприятия')
 
         #hip2 
         analize_is_two_for_segment(merged_top10_regions, 'Распределение пользователей по типу первого региона','Тип первого региона')
