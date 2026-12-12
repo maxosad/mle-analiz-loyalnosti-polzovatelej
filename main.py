@@ -45,16 +45,16 @@ if __name__ == '__main__':
 - {dataProcessor.stats['Широковская область']}%пользователей из Широковской области 
 - В остальных областях процентаж меньше
 
-Более 2 заказов:
+Более 1 заказа:
 
 По типу первого заказа:
 
-- Доля более 2 заказов выставок и театров {dataProcessor.stats['share_theatre']}%
+- Доля более 1 заказа выставок и театров {dataProcessor.stats['share_theatre']}%
 
-По типу первого устройству
+По типу первого устройства
 
-- Доля более 2 заказов в desktop {dataProcessor.stats['desktop']}%
-- Доля более 2 заказов в mobile {dataProcessor.stats['mobile']}%
+- Доля более 1 заказа в desktop {dataProcessor.stats['more_one_desktop']}%
+- Доля более 1 заказа в mobile {dataProcessor.stats['more_one_mobile']}%
 
 По региону первого заказа
 
