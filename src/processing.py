@@ -13,6 +13,7 @@ class DataProcessor:
         self.orders_data = None
         self.final_tickets_tenge_df = None
         self.user_profiles = None
+        self.stats = {}
 
     def load_data(self):
 
@@ -73,6 +74,10 @@ class DataProcessor:
 
         self.orders_data = pd.read_sql_query(query, con=engine)
 
+        self.stats['cols_count'] = self.orders_data.shape[1]
+        self.stats['rows_count'] = self.orders_data.shape[0]
+        self.stats['na_share'] = round(self.orders_data['days_since_prev'].isna().mean() * 100, 1)
+
     def load_currency_rate(self):
 
         final_tickets_tenge_df_url = 'https://code.s3.yandex.net/datasets/final_tickets_tenge_df.csv'
@@ -113,16 +118,35 @@ class DataProcessor:
         self.orders_data['user_id'] = self.orders_data['user_id'].str.lower().str.strip()
 
         subset_col = ['user_id', 'event_id', 'tickets_count', 'revenue_rub', 'order_ts', 'device_type_canonical', 'service_name']
+        self.stats['duplicates_count'] =  self.orders_data.duplicated(subset=subset_col).sum()
+        self.stats['duplicates_share'] =  round(self.orders_data.duplicated(subset=subset_col).sum() / self.orders_data.shape[0] * 100, 3)
         self.orders_data = self.orders_data.drop_duplicates(subset_col, keep='first')
+
+        notfiltered_size = self.orders_data.shape[0]
 
         quant99 = self.orders_data['revenue_rub'].quantile(0.99)
         self.orders_data = self.orders_data[self.orders_data['revenue_rub'] < quant99]
         self.orders_data = self.orders_data[self.orders_data['revenue_rub'] > 0]
 
+        orders_data_revenue_rub_describe = self.orders_data['revenue_rub'].describe()
+        self.stats['revenue_rub_25%'] = int(round(orders_data_revenue_rub_describe['25%'], 0))
+        self.stats['revenue_rub_50%'] = int(round(orders_data_revenue_rub_describe['50%'], 0))
+        self.stats['revenue_rub_75%'] = int(round(orders_data_revenue_rub_describe['75%'], 0))
+
         ti_quant99 = self.orders_data['tickets_count'].quantile(0.99)
         self.orders_data = self.orders_data[self.orders_data['tickets_count'] < ti_quant99]
 
         self.orders_data = self.orders_data.sort_values(by=['user_id', 'order_ts'])
+
+        orders_data_tickets_count_describe = self.orders_data['tickets_count'].describe()
+        
+        self.stats['tickets_count_25%'] = int(round(orders_data_tickets_count_describe['25%'], 0))
+        self.stats['tickets_count_50%'] = int(round(orders_data_tickets_count_describe['50%'], 0))
+        self.stats['tickets_count_75%'] = int(round(orders_data_tickets_count_describe['75%'], 0))
+        
+        self.stats['filtered_total'] = int(round(orders_data_tickets_count_describe['count'], 0))
+        self.stats['filtered_share'] = int(round(self.orders_data.shape[0] / notfiltered_size * 100, 0))
+
 
     def create_users_profile(self):
 
@@ -148,6 +172,13 @@ class DataProcessor:
 
         time_between_99 = self.user_profiles['mean_time_between_orders'].quantile(0.99)
         self.user_profiles = self.user_profiles[(self.user_profiles['mean_time_between_orders'] <= time_between_99) | (self.user_profiles['mean_time_between_orders'].isna())]
+
+        self.stats['profiles_count'] = self.user_profiles['user_id'].nunique()
+
+        orders_count = self.user_profiles['total_orders'].sum()
+        self.stats['mean_revenue_per_order'] = int(round((self.user_profiles['mean_revenue_rub'] * self.user_profiles['total_orders']).sum() / orders_count, 0))
+        
+        self.stats['share_more_two'] = int(round(self.user_profiles['is_two'].mean() * 100, 0))
 
     def analize_retention_and_check_hips(self):
         def analize_feature(column, title='', xlabel=''):
@@ -195,8 +226,6 @@ class DataProcessor:
         analize_feature(self.user_profiles['first_order_device'], 'Распределение пользователей по типу первого устройства ','Тип первого устройства')
         analize_feature(self.user_profiles['first_order_region'], 'Распределение пользователей по типу первого региона','Тип первого региона')
 
-        print(self.user_profiles['first_order_region'].value_counts(normalize=True).head(3))
-
         analize_is_two_for_segment(self.user_profiles.groupby('first_order_event_type', observed=False)['is_two'], 'Распределение пользователей по типу первого мероприятия','Тип первого мероприятия')
         analize_is_two_for_segment(self.user_profiles.groupby('first_order_device', observed=False)['is_two'], 'Распределение пользователей по типу первого устройства ','Тип первого устройства')
 
@@ -211,6 +240,47 @@ class DataProcessor:
 
         #hip2 
         analize_is_two_for_segment(merged_top10_regions, 'Распределение пользователей по типу первого региона','Тип первого региона')
+
+
+        first_order_event_types = self.user_profiles['first_order_event_type'].value_counts(normalize=True).head(3)
+        self.stats['концерты'] = int(round(first_order_event_types['концерты'] * 100, 0))
+        self.stats['другое'] = int(round(first_order_event_types['другое'] * 100, 0))
+        self.stats['театр'] = int(round(first_order_event_types['театр'] * 100, 0))
+        
+        first_order_devices = self.user_profiles['first_order_device'].value_counts(normalize=True)
+        self.stats['desktop'] = int(round(first_order_devices['desktop'] * 100, 0))
+        self.stats['mobile'] = int(round(first_order_devices['mobile'] * 100, 0))
+        
+        first_order_regions = self.user_profiles['first_order_region'].value_counts(normalize=True).head(3)
+        self.stats['Каменевский регион'] = int(round(first_order_regions['Каменевский регион'] * 100, 0))
+        self.stats['Североярская область'] = int(round(first_order_regions['Североярская область'] * 100, 0))
+        self.stats['Широковская область'] = int(round(first_order_regions['Широковская область'] * 100, 0))
+
+        first_order_event_type_theatre_exhibition = self.user_profiles.groupby('first_order_event_type')['is_two'].value_counts(normalize=True).unstack().sort_values(by=True, ascending=False)
+        self.stats['share_theatre'] = int(round(first_order_event_type_theatre_exhibition[True]['театр'] * 100, 0))
+
+        more_two_devices = self.user_profiles.groupby('first_order_device')['is_two'].value_counts(normalize=True).unstack().sort_values(by=True, ascending=False)
+        self.stats['two_desktop'] = int(round(more_two_devices[True]['desktop']* 100, 0))
+        self.stats['two_mobile'] = int(round(more_two_devices[True]['mobile']* 100, 0))
+
+        two_regions = merged_top10_regions.value_counts(normalize=True).unstack().merge(region_top10, how='inner', on='first_order_region').set_index('first_order_region')
+        self.stats['Светополянский_округ_total'] = int(round(two_regions['total_users']['Светополянский округ'], 0))
+        self.stats['Каменевский_регион_total'] = int(round(two_regions['total_users']['Каменевский регион'], 0))
+        self.stats['Североярская_область_total'] = int(round(two_regions['total_users']['Североярская область'], 0))
+
+        self.stats['Светополянский_округ_share'] = int(round(two_regions[True]['Светополянский округ'] * 100, 0))
+        self.stats['Каменевский_регион_share'] = int(round(two_regions[True]['Каменевский регион'] * 100, 0))
+        self.stats['Североярская_область_share'] = int(round(two_regions[True]['Североярская область'] * 100, 0))
+
+        first_order_dates = self.user_profiles.groupby(self.user_profiles['first_order_date'].dt.weekday)['is_two'].value_counts(normalize = True).unstack()[True]
+        self.stats['first_order_dates_min'] = int(round(first_order_dates.min() * 100, 0))
+        self.stats['first_order_dates_max'] = int(round(first_order_dates.max() * 100, 0))
+
+        type_of_active = self.user_profiles[self.user_profiles['first_order_event_type'].isin(['концерты','спорт'])].groupby('first_order_event_type')['is_two'].value_counts(normalize=True).unstack()[True]
+        self.stats['type_of_active_концерты'] = int(round(type_of_active['концерты'] * 100, 0))
+        self.stats['type_of_active_спорт'] = int(round(type_of_active['спорт'] * 100, 0))
+        
+
 
     def correlation_analysis(self):
         if self.orders_data is None:
@@ -234,6 +304,10 @@ class DataProcessor:
         )
 
         plt.show()
+
+        self.stats['corr_mean_revenue_rub'] = int(round(corr_marix['mean_revenue_rub']['total_orders'] * 100, 0))
+        self.stats['corr_mean_time_between_orders'] = int(round(corr_marix['mean_time_between_orders']['total_orders'] * 100, 0))
+        self.stats['corr_is_two'] = int(round(corr_marix['is_two']['total_orders'] * 100, 0))
 
 if __name__ == '__main__':
 
