@@ -260,8 +260,8 @@ class DataProcessor:
         self.stats['share_theatre'] = int(round(first_order_event_type_theatre_exhibition[True]['театр'] * 100, 0))
 
         more_two_devices = self.user_profiles.groupby('first_order_device')['is_two'].value_counts(normalize=True).unstack().sort_values(by=True, ascending=False)
-        self.stats['two_desktop'] = int(round(more_two_devices[True]['desktop']* 100, 0))
-        self.stats['two_mobile'] = int(round(more_two_devices[True]['mobile']* 100, 0))
+        self.stats['more_one_desktop'] = int(round(more_two_devices[True]['desktop']* 100, 0))
+        self.stats['more_one_mobile'] = int(round(more_two_devices[True]['mobile']* 100, 0))
 
         two_regions = merged_top10_regions.value_counts(normalize=True).unstack().merge(region_top10, how='inner', on='first_order_region').set_index('first_order_region')
         self.stats['Светополянский_округ_total'] = int(round(two_regions['total_users']['Светополянский округ'], 0))
