@@ -305,9 +305,9 @@ class DataProcessor:
 
         plt.show()
 
-        self.stats['corr_mean_revenue_rub'] = int(round(corr_marix['mean_revenue_rub']['total_orders'] * 100, 0))
-        self.stats['corr_mean_time_between_orders'] = int(round(corr_marix['mean_time_between_orders']['total_orders'] * 100, 0))
-        self.stats['corr_is_two'] = int(round(corr_marix['is_two']['total_orders'] * 100, 0))
+        self.stats['corr_mean_revenue_rub'] = round(corr_marix['mean_revenue_rub']['total_orders'], 2)
+        self.stats['corr_mean_time_between_orders'] = round(corr_marix['mean_time_between_orders']['total_orders'], 2)
+        self.stats['corr_is_two'] = round(corr_marix['is_two']['total_orders'], 2)
 
 if __name__ == '__main__':
 
